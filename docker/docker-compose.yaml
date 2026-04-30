@@ -1,0 +1,63 @@
+# =============================================================================
+# Base Fast API — Docker Compose DESENVOLVIMENTO / HOMOLOGAÇÃO
+# Ambiente: dev-api.exemplo.com.br
+# Deploy: Docker Swarm via Portainer (stack: base-fast-api-dev)
+# Trigger: GitHub Actions ao fazer push na branch `develop`
+# =============================================================================
+
+version: "3.8"
+
+services:
+  base-fast-api-dev:
+    # Tag :dev — publicada pelo GitHub Actions a partir da branch `develop` no seu repositório
+    image: ghcr.io/${GITHUB_REPOSITORY_OWNER:-seu-usuario}/base-fast-api:dev
+    networks:
+      - network_public
+    environment:
+      - NODE_ENV=production
+      # Hostnames referenciam o nome do serviço dos bancos na network_public do Swarm:
+      - DATABASE_URL=postgresql://postgres:${POSTGRES_PASSWORD_DEV}@postgres_dev:5432/basefastapi?schema=public
+      - REDIS_URL=redis://redis_dev:6379/0
+      # Demais chaves de segurança passam como Variáveis de Portainer (Environment variables)
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY}
+      - JWT_SECRET=${JWT_SECRET_DEV}
+      - ADMIN_SECRET=${ADMIN_SECRET_DEV}
+      - ADMIN_SECRET_ENABLED=true
+      - ADMIN_KEY_HASH=${ADMIN_KEY_HASH_DEV}
+      - ADMIN_JWT_EXPIRY=86400
+    deploy:
+      mode: replicated
+      replicas: 1            # dev usa apenas 1 réplica para economizar recursos
+      placement:
+        constraints:
+          - node.role == manager
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+        reservations:
+          cpus: "0.25"
+          memory: 128M
+      update_config:
+        parallelism: 1
+        delay: 5s
+        failure_action: rollback
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+      labels:
+        # Traefik — roteamento DESENVOLVIMENTO
+        - traefik.enable=true
+        - traefik.docker.network=network_public
+        - traefik.http.routers.basefastapi-dev.rule=Host(`dev-api.exemplo.com.br`)
+        - traefik.http.routers.basefastapi-dev.entrypoints=websecure
+        - traefik.http.routers.basefastapi-dev.tls.certresolver=letsencryptresolver
+        - traefik.http.services.basefastapi-dev.loadbalancer.server.port=3001
+        - traefik.http.services.basefastapi-dev.loadbalancer.passHostHeader=true
+        - traefik.http.routers.basefastapi-dev.service=basefastapi-dev
+
+networks:
+  network_public:
+    external: true
+    name: network_public

@@ -31,6 +31,9 @@ async function bootstrap() {
   app.useGlobalFilters(new HttpExceptionFilter());
   app.useGlobalInterceptors(new ResponseInterceptor());
 
+  // Global prefix
+  app.setGlobalPrefix('api/v1');
+
   // --- API Swagger ---
   const { AdminModule } = await import('./modules/admin/admin.module');
   const { AuthModule } = await import('./auth/auth.module');
@@ -40,10 +43,12 @@ async function bootstrap() {
     .setVersion('1.0')
     .addBearerAuth()
     .addApiKey({ type: 'apiKey', name: 'X-Admin-Key', in: 'header' }, 'AdminKey')
+    .addServer('/api/v1')
     .build();
 
   const document = SwaggerModule.createDocument(app, config, {
     include: [AdminModule, AuthModule],
+    ignoreGlobalPrefix: true,
   });
   SwaggerModule.setup('docs/admin', app, document);
 
@@ -54,10 +59,12 @@ async function bootstrap() {
     .setDescription('APIs exclusivas para fluxos N8N webhooks e integrações do cliente.')
     .setVersion('1.0')
     .addApiKey({ type: 'apiKey', name: 'Service-Api-Key', in: 'header' }, 'ServiceApiKey')
+    .addServer('/api/v1')
     .build();
 
   const clientDocument = SwaggerModule.createDocument(app, clientConfig, {
     include: [DomainModule],
+    ignoreGlobalPrefix: true,
   });
   SwaggerModule.setup('docs/client', app, clientDocument);
 

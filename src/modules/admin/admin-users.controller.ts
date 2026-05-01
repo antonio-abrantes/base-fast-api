@@ -28,7 +28,7 @@ import { UpdateAdminUserDto } from './dto/update-admin-user.dto';
 @ApiBearerAuth('JWT')
 @ApiSecurity('AdminKey')
 @UseGuards(JwtOrAdminKeyGuard)
-@Controller('api/v1/admin/users')
+@Controller('admin/users')
 export class AdminUsersController {
   constructor(private readonly adminUsersService: AdminUsersService) {}
 
